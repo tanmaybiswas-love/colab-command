@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import path from "node:path";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
@@ -30,5 +31,20 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+if (process.env.NODE_ENV === "production") {
+  const frontendDir = path.resolve(
+    process.cwd(),
+    "artifacts/colab-command-center/dist/public",
+  );
+  app.use(express.static(frontendDir));
+  app.get("/{*splat}", (req, res, next): void => {
+    if (req.path.startsWith("/api")) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(frontendDir, "index.html"));
+  });
+}
 
 export default app;
